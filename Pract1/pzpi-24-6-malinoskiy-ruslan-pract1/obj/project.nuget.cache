@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dgSpecHash": "o0S7nTl2Ac8=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Admin\\Desktop\\Programs\\Visual_Studio_Code\\ark-pzpi-24-6-malynovskyi-ruslan\\Pract1\\pzpi-24-6-malinoskiy-ruslan-pract1\\Library.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Admin\\.nuget\\packages\\microsoft.data.sqlite\\11.0.1\\microsoft.data.sqlite.11.0.1.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\microsoft.data.sqlite.core\\11.0.1\\microsoft.data.sqlite.core.11.0.1.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\sqlitepclraw.config.e_sqlite3\\3.0.5\\sqlitepclraw.config.e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\sqlitepclraw.core\\3.0.5\\sqlitepclraw.core.3.0.5.nupkg.sha512",
+    "C:\\Users\\Admin\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\3.0.5\\sqlitepclraw.provider.e_sqlite3.3.0.5.nupkg.sha512"
+  ],
+  "logs": []
+}

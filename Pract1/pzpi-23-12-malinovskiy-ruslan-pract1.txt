@@ -1,0 +1,291 @@
+
+Міністерство освіти і науки України
+Харківський національний університет радіоелектроніки
+
+
+Факультет комп’ютерних наук
+Кафедра «Програмна інженерія»
+
+
+
+ЗВІТ
+з практичної роботи №1
+з дисципліни «Аналіз та рефакторинґ коду»
+на тему: «Основні рекомендації з написання коду мовою C#»
+
+
+
+
+Виконав:								Перевірив:
+ст. гр. ПЗПІ-24-6							ст. викладач катедри ПІ
+Малиновський Р. В.						Сокорчук Ігор Петрович
+
+
+
+
+
+
+
+Харків 2026
+ 
+1 ІСТОРІЯ ЗМІН
+
+№	Дата	Версія звіту	Опис змін та виправлень
+1	24.12.2026	0.1	Створено розділ «Завдання»
+2	24.12.2026	0.1	Створено розділ «Опис виконаної роботи»
+3	25.12.2026	1.0	Оформлено додатки А, Б, В
+
+ 
+2 ЗАВДАННЯ
+     Метою практичної роботи є дослідження основних рекомендацій щодо написання чистого, зрозумілого та підтримуваного коду мовою C#, а також практична демонстрація цих рекомендацій на прикладах програмного коду.
+     Основні завдання:
+1.	Ознайомитись зі стандартами кодування мови програмування C#;
+2.	Визначити основні рекомендації щодо написання коду: стандарти оформлення, структура файлу, іменування, форматування, простори імен та залежності, типізація, винятки та помилки, безпека та документування;
+3.	Розробити один наскрізний приклад програмного коду, який ілюструє всі розглянуті рекомендації;
+4.	Підготувати презентацію з 12 слайдів українською мовою;
+5.	Записати відео доповіді тривалістю 7-9 хвилин та завантажити на YouTube;
+6.	Оформити звіт українською мовою, включити опис виконання роботи, висновки, список джерел та додатки А, Б, В.
+
+ 
+3 Опис виконаної роботи
+Метою роботи є ознайомитися з основними рекомендаціями щодо написання коду мовою C# та навчитися застосовувати їх на практиці.
+Для доповіді обрано мову C#. Рекомендації показано на власному наскрізному прикладі «Каталог бібліотеки», що складається з винятку BookNotFoundException, класу BookCatalog, запису Book, вебсторінки книги в Program.cs та файлу проєкту Library.csproj.
+
+3.1 Стандарти та угоди
+Стиль коду мовою C# визначають насамперед рекомендації Microsoft. До основних джерел належать:
+1.  C# Coding Conventions: угоди щодо оформлення та використання мовних конструкцій [1];
+2.  C# Identifier Names: правила іменування ідентифікаторів [2];
+3.  Framework Design Guidelines: рекомендації з проєктування бібліотек і публічних інтерфейсів [3].
+Єдиний стиль у команді задають файлом .editorconfig, а дотримання правил перевіряють аналізатори коду.
+
+3.2 Структура файлу
+Файли зберігаються в кодуванні UTF-8. Спочатку вказуються директиви using (простори імен System першими, далі за алфавітом), потім простір імен та оголошення типу. Рекомендується простір імен на рівні файлу (namespace Library.Data;), який прибирає зайвий рівень вкладеності. В одному файлі розміщується один тип, а назва файлу збігається з назвою типу (В.2, рядки 1–10).
+
+3.3 Іменування
+Імена мають бути змістовними, без незрозумілих скорочень. Класи, записи, методи, властивості та константи записуються в стилі PascalCase: BookCatalog, MinTitleLength. Локальні змінні та параметри записуються в camelCase: id, connection. Приватні поля мають префікс підкреслення: _connectionString. Назви інтерфейсів починаються з літери I (IBookCatalog), а асинхронні методи мають суфікс Async (GetBookAsync). Класи називають іменниками, методи дієсловами (В.2, рядки 10, 12, 14, 27).
+
+3.4 Форматування
+Базовий відступ становить 4 пробіли, символи табуляції не використовуються. Застосовується стиль Allman: відкривна та закривна фігурні дужки розташовуються на окремих рядках, зокрема й у керуючих конструкціях. На одному рядку записується один оператор і одне оголошення. Методи розділяються порожнім рядком. Довгі рядки переносяться, щоб уникати горизонтальної прокрутки.
+
+3.5 Простори імен та організація проєкту
+Простір імен бажано узгоджувати зі структурою папок: Library.Data відповідає папці Data. Типи підключаються директивою using. Залежності проєкту описуються у файлі .csproj та встановлюються менеджером пакетів NuGet (В.5).
+
+3.6 Типізація
+C# є статично типізованою мовою. Параметр Nullable у файлі проєкту вмикає перевірку посилань, які можуть дорівнювати null (В.5, рядок 4). Ключове слово var використовують, коли тип очевидний із правої частини виразу. Поле readonly не можна переприсвоїти після конструктора. Клас позначається як sealed, якщо його успадкування не передбачається. Для простих незмінних даних зручно використовувати record (В.3).
+
+3.7 Обробка помилок
+Винятки не приховуються порожнім блоком catch. Перехоплюються лише ті винятки, які можна обробити. Замість повернення null або false в разі помилки у прикладі кидається власний виняток. Вхідні дані перевіряються на початку методу (В.2, рядки 38–41 та 48–53). Ресурси звільняються за допомогою using або await using (В.2, рядок 29).
+
+3.8 Безпека
+Для захисту від SQL-ін’єкцій використовуються параметризовані запити: значення передаються окремо від тексту запиту (В.2, рядки 33–34 та 59–61). Для захисту від XSS дані перед виведенням у HTML кодуються методом WebUtility.HtmlEncode (В.4, рядок 15). Тип параметра id перевіряється під час прив’язки: нечислове значення дає відповідь 400 (В.4, рядок 10).
+
+3.9 Документування
+Публічні типи та методи описуються XML-коментарями з тегами summary, param, returns та exception. Коментар пояснює призначення коду або причину рішення, а не очевидну дію. Закоментований код видаляється (В.2, рядки 7–9 та 21–26). 
+4 ВИСНОВКИ
+Під час виконання роботи було розглянуто основні рекомендації з написання коду мовою C#: угоди Microsoft, структуру файлу, іменування, форматування, організацію проєкту, типізацію, обробку помилок, безпеку, документування та інструменти перевірки.
+Отримано навички оформлення C#-коду відповідно до угод Microsoft, використання перевірки nullable-посилань, власних винятків, параметризованих запитів та кодування виводу.
+Опановано призначення інструментів dotnet format, аналізаторів .NET та StyleCop.Analyzers для автоматичної перевірки якості коду.
+
+ 
+ 5 ВИКОРИСТАНІ ДЖЕРЕЛА
+     1. C# Coding Conventions. URL: https://learn.microsoft.com/ru-ru/dotnet/csharp/fundamentals/coding-style/coding-conventions  (дата звернення: 24.12.2026).
+     2. C# Identifier Names. URL: https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/identifier-names (дата звернення: 24.12.2026).
+     3. Framework Design Guidelines. https://learn.microsoft.com/dotnet/standard/design-guidelines/ (дата звернення: 24.12.2026).
+     4. Команда dotnet format. URL: https://learn.microsoft.com/dotnet/core/tools/dotnet-format (дата звернення: 24.12.2026).
+     5. Аналіз коду в .NET. URL: https://learn.microsoft.com/dotnet/fundamentals/code-analysis/overview (дата звернення: 24.12.2026).
+
+     
+ 
+ДОДАТОК А
+Відеозапис
+Відеозапис доповіді: https://youtu.be/EbMU42STJRQ
+Хронологічний опис відеозапису:
+00:00 - Тема доповіді 
+00:17 - Вступ 
+00:58 - Стандарти C# від Microsoft
+01:31 - Структура файлу 
+01:56 - Іменування 
+02:29 - Форматування 
+02:53 - Простори імен та залежності
+03:23 - Типізація 
+03:51 - Винятки та помилки 
+04:21 - Безпека
+04:53 - Документування 
+05:18 - Висновки та джерела 
+
+
+
+ДОДАТОК Б
+
+Слайди презентації:
+ 
+Рисунок Б.1 – Титульний слайд презентації
+
+ 
+Рисунок Б.2 – Вступ
+
+ 
+Рисунок Б.3 - Стандарти оформлення
+
+ 
+Рисунок Б.4 - Структура файлу
+
+ 
+Рисунок Б.5 – Іменування
+
+ 
+Рисунок Б.6 – Форматування
+
+ 
+Рисунок Б.7 - Простори імен та залежності
+
+ 
+Рисунок Б.8 – Типізація
+
+ 
+Рисунок Б.9 - Винятки та помилки
+
+ 
+Рисунок Б.10 – Безпека
+
+ 
+Рисунок Б.11 – Документування
+
+
+ 
+Рисунок Б.12 – Висновки
+
+ 
+Рисунок Б.13 - Джерела
+
+ 
+ДОДАТОК В
+
+В.1 Власний виняток BookNotFoundException.cs
+namespace Library.Exceptions;
+
+/// <summary>
+/// Виняток: книгу не знайдено.
+/// </summary>
+public sealed class BookNotFoundException : Exception
+{
+    private BookNotFoundException(string message)
+        : base(message)
+    {
+    }
+
+    public static BookNotFoundException WithId(int id) =>
+        new($"Книгу з id={id} не знайдено");
+}
+
+
+В.2 Клас BookCatalog.cs
+using Library.Exceptions;
+using Library.Models;
+using Microsoft.Data.Sqlite;
+
+namespace Library.Data;
+
+/// <summary>
+/// Каталог книг бібліотеки.
+/// </summary>
+public sealed class BookCatalog
+{
+    private const int MinTitleLength = 2;
+
+    private readonly string _connectionString;
+
+    public BookCatalog(string connectionString)
+    {
+        _connectionString = connectionString;
+    }
+
+    /// <summary>
+    /// Повертає книгу за ідентифікатором.
+    /// </summary>
+    /// <param name="id">Ідентифікатор книги.</param>
+    /// <returns>Знайдена книга.</returns>
+    /// <exception cref="BookNotFoundException">Книгу не знайдено.</exception>
+    public async Task<Book> GetBookAsync(int id)
+    {
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, title FROM books WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            throw BookNotFoundException.WithId(id);
+        }
+
+        return new Book(reader.GetInt32(0), reader.GetString(1));
+    }
+
+    public async Task ChangeTitleAsync(int id, string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+
+        if (title.Length < MinTitleLength)
+        {
+            throw new ArgumentException("Назва занадто коротка", nameof(title));
+        }
+
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE books SET title = $title WHERE id = $id";
+        command.Parameters.AddWithValue("$title", title);
+        command.Parameters.AddWithValue("$id", id);
+        await command.ExecuteNonQueryAsync();
+    }
+}
+
+В.3 Запис Book.cs
+namespace Library.Models;
+
+public sealed record Book(int Id, string Title);
+
+В.4 Вебсторінка Program.cs
+using System.Net;
+using Library.Data;
+using Library.Exceptions;
+
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+var catalog = new BookCatalog("Data Source=library.db");
+
+app.MapGet("/book", async (int id) =>
+{
+    try
+    {
+        var book = await catalog.GetBookAsync(id);
+        var title = WebUtility.HtmlEncode(book.Title);
+
+        return Results.Content($"<h1>{title}</h1>", "text/html; charset=utf-8");
+    }
+    catch (BookNotFoundException ex)
+    {
+        return Results.NotFound(ex.Message);
+    }
+});
+
+app.Run();
+
+В.5 Файл проєкту Library.csproj
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+  </ItemGroup>
+</Project>
+
