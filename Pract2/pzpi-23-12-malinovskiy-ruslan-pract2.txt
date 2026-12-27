@@ -1,0 +1,383 @@
+
+Міністерство освіти і науки України
+Харківський національний університет радіоелектроніки
+
+
+Факультет комп’ютерних наук
+Кафедра «Програмна інженерія»
+
+
+
+ЗВІТ
+з практичної роботи №2
+з дисципліни «Аналіз та рефакторинґ коду»
+на тему: «Методи рефакторингу коду програмного забезпечення»
+
+
+
+
+Виконав:								Перевірив:
+ст. гр. ПЗПІ-24-6							ст. викладач катедри ПІ
+Малиновський Р. В.						Сокорчук Ігор Петрович
+
+
+
+
+
+
+
+Харків 2026
+ 
+1 ІСТОРІЯ ЗМІН
+
+№	Дата	Версія звіту	Опис змін та виправлень
+1	25.12.2026	0.1	Створено розділ «Завдання»
+2	25.12.2026	0.1	Створено розділ «Опис виконаної роботи»
+3	27.12.2026	1.0	Оформлено додатки А, Б, В
+
+ 
+2 ЗАВДАННЯ
+     Метою практичної роботи є навчитися основним методам рефакторингу коду на основі реальних прикладів з власного програмного проєкту. Навчитися ідентифікувати проблеми в коді та використовувати відповідні методи рефакторингу для покращення його якості.
+     Основні завдання:
+1.	Обрати три методи рефакторингу коду із книги Мартіна Фаулера «Refactoring. Improving the Design of Existing Code».Визначити основні рекомендації щодо написання коду: стандарти оформлення, структура файлу, іменування, форматування, простори імен та залежності, типізація, винятки та помилки, безпека та документування;
+2.	Розробити один наскрізний приклад програмного коду, який ілюструє всі розглянуті рекомендації;
+3.	Підготувати презентацію з 12 слайдів українською мовою;
+4.	Записати відео доповіді тривалістю 7-9 хвилин та завантажити на YouTube;
+5.	Оформити звіт українською мовою, включити опис виконання роботи, висновки, список джерел та додатки А, Б, В.
+ 
+3 Опис виконаної роботи
+Метою роботи є ознайомлення з основними методами рефакторингу та набуття практичних навичок покращення структури програмного коду без зміни його зовнішньої поведінки.
+Об’єктом рефакторингу обрано власну програму мовою C++, яка визначає тип процесора та підтримувані SIMD-розширення за допомогою інструкцій CPUID і XGETBV. Найбільше проблем має функція SIMDSupport(), тому для неї обрано три методи з книги М. Фаулера [1]:
+1.	Replace Magic Number with Symbolic Constant (заміна магічного числа символьною константою).
+2.	Replace Nested Conditional with Guard Clauses (заміна вкладених умовних операторів граничними операторами).
+3.	Substitute Algorithm (заміна алгоритму).
+
+3.1 Рефакторинг і його мета
+Рефакторинг – це зміна внутрішньої структури програми, яка не змінює її спостережуваної поведінки [1]. Він не додає нових функцій, а робить код зрозумілішим і дешевшим у супроводі: зменшує дублювання, спрощує пошук помилок і внесення змін.
+Рефакторинг виконують малими кроками й після кожного перевіряють, що програма працює так само. Додавання функцій і виправлення помилок доцільно відокремлювати від нього, щоб було зрозуміло, яка зміна вплинула на результат.
+Ознаками того, що код потребує рефакторингу, є так звані «запахи коду»: дубльовані фрагменти, довгі функції, глибока вкладеність умов і незрозумілі числові значення. Вони не обов’язково є помилками, але ускладнюють читання та підвищують ризик помилитися під час змін.
+У функції SIMDSupport() виявлено три такі проблеми, і кожній відповідає обраний метод:
+Таблиця 2.1 – знайдені проблеми та методи їх вирішення.
+Проблема в коді	Метод	Очікуваний результат
+Числа без пояснення	Replace Magic Number with Symbolic Constant	Зміст перевірок видно з назв
+Вкладені умови	Replace Nested Conditional with Guard Clauses	Менше рівнів вкладеності
+Однотипні перевірки	Substitute Algorithm	Дані відокремлено від логіки
+
+3.2 Метод Replace Magic Number with Symbolic Constant
+Проблема. У коді використано числа без пояснень: номери функцій CPUID (1, 7), номери регістрів і бітів, а також вирази 7ULL + (7ULL << 5), 7ULL та 3ULL для перевірки регістра XCR0 (Додаток В.1). Щоб зрозуміти виклик check_properties(1, 2, 26), потрібно звертатися до документації [2].
+Рішення. Номери регістрів описано переліком CpuidRegister, а номери функцій, службових бітів і маски XCR0 – іменованими константами [3] (Додаток В.2, рядки 10–19).
+Механіка. Для кожного значення з окремим змістом оголошено константу, після чого числовий літерал замінено її ім’ям. Значення констант збігаються з початковими: зокрема, 7ULL + (7ULL << 5) дорівнює 0xE7.
+Приклад:
+// До
+b = check_properties(1, 2, 26) && check_properties(1, 2, 27);
+
+// Після
+check_properties(FEATURES_LEAF, REG_ECX, XSAVE_BIT);
+check_properties(FEATURES_LEAF, REG_ECX, OSXSAVE_BIT);
+
+Маски XCR0 показують, стан яких регістрів операційна система зберігає під час перемикання контексту:
+Таблиця 2.2 – демонстрація використаних констант.
+Константа	Значення	Встановлені біти	Що охоплює
+XCR0_SSE_STATE	0x03	0, 1	x87 та регістри XMM
+XCR0_AVX_STATE	0x07	0–2	Додатково старші половини YMM
+XCR0_AVX512_STATE	0xE7	0–2, 5–7	Додатково регістри масок і ZMM
+
+Переваги. Код пояснює сам себе, а помилку в назві константи компілятор виявить одразу. Помилково введене число він зазвичай пропускає.
+Обмеження. Номери бітів окремих розширень залишено в таблиці SIMD_FEATURES, оскільки назва розширення в тому самому рядку вже пояснює їх зміст. Біт AVX-512 у цій програмі перевіряє лише базовий набір AVX-512F.
+
+3.3 Метод Replace Nested Conditional with Guard Clauses
+Проблема. Основна логіка SIMDSupport() розташована всередині кількох вкладених операторів if (Додаток В.1). Через це важко побачити, за яких умов функція повертає порожню маску.
+Рішення. Умови, за яких подальші перевірки неможливі, винесено на початок функції як граничні оператори з негайним поверненням нуля [4] (Додаток В.2, рядки 58–63): процесор не підтримує функцію CPUID 1 або відсутні XSAVE чи OSXSAVE.
+Механіка. Зовнішні умови по черзі інвертовано та доповнено оператором return 0. Після цього основний код піднято на верхній рівень функції. Порядок перевірок збережено, тому XGETBV, як і раніше, виконується лише за наявності OSXSAVE.
+Приклад:
+// До
+if (max_fun >= 1)
+{
+    b = check_properties(1, 2, 26) && check_properties(1, 2, 27);
+    if (b)
+    {
+        // уся основна логіка
+    }
+}
+return maska;
+
+// Після
+if (maxLeaf < FEATURES_LEAF)
+    return 0;
+
+if (!check_properties(FEATURES_LEAF, REG_ECX, XSAVE_BIT) ||
+    !check_properties(FEATURES_LEAF, REG_ECX, OSXSAVE_BIT))
+    return 0;
+
+// основна логіка
+
+Перша гранична умова захищає від звернення до непідтримуваної функції CPUID. Друга гарантує, що інструкцію XGETBV можна виконати: без OSXSAVE вона спричиняє виняток.
+Переваги. Особливі випадки зібрано на початку функції, тому читачеві не потрібно тримати в пам’яті кілька відкритих блоків. Допоміжна змінна b стала непотрібною.
+Коли не застосовувати. Якщо обидві гілки умови є рівноправними варіантами звичайної роботи, конструкція if–else передає це краще.
+
+3.4 Метод Substitute Algorithm
+Проблема. Функція SIMDSupport() містить дев’ять майже однакових перевірок бітів, а main() – ще дев’ять однотипних умов виведення. Щоб додати нове розширення, потрібно змінювати код у кількох місцях.
+Рішення. Ланцюжок умов замінено таблицею SIMD_FEATURES та циклом [5]. Кожен запис таблиці містить тип, назву, номер функції CPUID, регістр, біт і потрібний стан XCR0 (Додаток В.2, рядки 21–38). Ту саму таблицю використано для обчислення маски (рядки 68–74) та виведення результатів (рядки 83–85).
+Механіка. Створено структуру SimdFeature, дані з кожної умови перенесено в окремий запис таблиці, а умови замінено циклом. Порядок записів відповідає порядку виведення в початковій програмі. Нове розширення тепер додається значенням у SIMDType і записом у таблиці (можливо, також константою стану XCR0).
+Приклад:
+// До: окремий блок для кожного розширення
+b = check_properties(1, 2, 20);
+if (b) maska |= (1u << SSE42SUPPORT);
+
+// Після: один цикл для всіх розширень
+for (const SimdFeature& f : SIMD_FEATURES)
+{
+    bool osReady = (xcr0 & f.osState) == f.osState;
+
+    if (osReady && f.leaf <= maxLeaf && check_properties(f.leaf, f.reg, f.bit))
+        mask |= 1u << f.type;
+}
+
+
+Умова в циклі перевіряє три речі по черзі: чи операційна система зберігає потрібні регістри, чи доступна функція CPUID і чи встановлено біт розширення. Завдяки скороченому обчисленню оператора && функція CPUID не викликається, якщо перші дві перевірки не пройдено.
+Переваги. Відомості про кожне розширення зібрано в одному рядку, а назви для виведення більше не відокремлені від параметрів перевірки.
+Недолік. Таблиця потребує додаткової структури, тому для двох або трьох перевірок такий підхід був би надмірним.
+
+3.5 Перевірка збереження поведінки
+Логіку визначення SIMD-можливостей до та після рефакторингу скомпільовано компілятором g++ з адаптерами для функцій __cpuid та _xgetbv. На тестовому процесорі обидві версії вивели однаковий результат: підтримуються всі дев’ять розширень, SIMD mask = 511.
+Така перевірка охоплює лише один набір можливостей процесора. Гілки з відсутньою підтримкою окремих розширень звірено тільки за кодом.
+Порівнювалися два показники: перелік виведених назв розширень і числове значення маски. Кожен біт маски відповідає одному значенню SIMDType, тому значення 511 (двійкове 111111111) означає, що встановлено всі дев’ять бітів.
+ 
+4 Висновки
+Під час роботи виконано рефакторинг програми мовою C++ трьома методами. Заміна магічних чисел константами зробила зрозумілим зміст перевірок. Граничні оператори зменшили вкладеність функції SIMDSupport(). Заміна алгоритму на табличний усунула дублювання та спростила додавання нових розширень. Результати роботи програми на тестовому процесорі не змінилися.
+ 
+5 Використані джерела
+1.  Fowler M. Refactoring: Improving the Design of Existing Code. Boston: Addison-Wesley Professional, 1999. 464 p.
+2.  __cpuid, __cpuidex / Microsoft Learn. URL: https://learn.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex (дата звернення: 27.12.2026).
+3.  Replace Magic Number with Symbolic Constant / Refactoring.Guru. URL: https://refactoring.guru/replace-magic-number-with-symbolic-constant (дата звернення: 27.12.2026).
+4.  Replace Nested Conditional with Guard Clauses / Refactoring.Guru. URL: https://refactoring.guru/replace-nested-conditional-with-guard-clauses (дата звернення: 27.12.2026).
+5.  Substitute Algorithm / Refactoring.Guru. URL: https://refactoring.guru/substitute-algorithm (дата звернення: 27.12.2026).
+ 
+Додаток А
+
+Відеозапис
+Відеозапис доповіді: https://youtu.be/rpKnyHS8pPA
+Хронологічний опис відеозапису:
+00:00 - Тема доповіді.
+00:23 - Вступ.
+01:30 - Поняття рефакторингу.
+02:18 - Replace Magic Number with Symbolic Constant: проблема.
+02:57 -  Replace Magic Number with Symbolic Constant: рефакторинг.
+03:36 - Результат рефакторингу зміних.
+04:05 - Replace Nested Conditional with Guard Clauses: проблема.
+04:39 - Replace Nested Conditional with Guard Clauses: рефакторинг.
+05:07 - Результат заміни вкладених умов.
+05:41 - Substitute Algorithm: проблема.
+06:02 - Substitute Algorithm: рефакторинг.
+06:52 - Результат заміни на таблицю.
+07:26 - Висновки.
+07:44 - Джерела.
+
+
+ 
+Додаток Б
+
+Слайди презентації
+
+ 
+Рисунок Б.1 - Титульний слайд презентації
+
+ 
+Рисунок Б.2 - Слайд вступу презентації
+
+ 
+Рисунок Б.3 - Слайд поняття рефакторингу
+
+ 
+Рисунок Б.4 - Слайд проблеми методу Replace Magic Number with Symbolic Constant
+
+ 
+Рисунок Б.5 - Слайд іменованих констант
+
+ 
+Рисунок Б.6 - Слайд результату заміни магічних чисел
+
+ 
+Рисунок Б.7 - Слайд проблеми методу Replace Nested Conditional with Guard Clauses
+
+ 
+Рисунок Б.8 - Слайд граничних умов
+
+ 
+Рисунок Б.9 - Слайд результату спрощення умов
+
+ 
+Рисунок Б.10 - Слайд проблеми методу Substitute Algorithm
+
+ 
+Рисунок Б.11 - Слайд таблиці замість умов
+
+ 
+Рисунок Б.12 - Слайд використання таблиці
+
+ 
+Рисунок Б.13 - Слайд висновків
+
+ 
+Рисунок Б.14 - Слайд джерел
+
+ 
+Додаток В. 
+
+Програмний код
+Репозиторій: https://github.com/NureMalynovskyiRuslan/ark-pzpi-24-6-malynovskyi-ruslan/tree/main
+В.1 Код до рефакторингу (фрагмент)
+unsigned SIMDSupport()
+{
+    bool AVX512 = false;
+    bool AVX = false;
+    bool SSE = false;
+    bool b;
+
+    unsigned maska = 0;
+    unsigned max_fun = MaxFun(0);
+
+    if (max_fun >= 1)
+    {
+        b = check_properties(1, 2, 26) &&
+            check_properties(1, 2, 27);
+
+        if (b)
+        {
+            unsigned long long res = _xgetbv(0);
+
+            unsigned long long flags1 = 7ULL + (7ULL << 5);
+            unsigned long long flags2 = 7ULL;
+            unsigned long long flags3 = 3ULL;
+
+            AVX512 = (res & flags1) == flags1;
+            AVX = (res & flags2) == flags2;
+            SSE = (res & flags3) == flags3;
+
+            if (max_fun >= 7 && AVX512)
+            {
+                b = check_properties(7, 1, 16);
+                if (b) maska |= (1u << AVX512SUPPORT);
+            }
+
+            if (AVX)
+            {
+                if (max_fun >= 7)
+                {
+                    b = check_properties(7, 1, 5);
+                    if (b) maska |= (1u << AVX2SUPPORT);
+                }
+                b = check_properties(1, 2, 28);
+                if (b) maska |= (1u << AVXSUPPORT);
+            }
+
+            if (SSE)
+            {
+                b = check_properties(1, 2, 20);
+                if (b) maska |= (1u << SSE42SUPPORT);
+                b = check_properties(1, 2, 19);
+                if (b) maska |= (1u << SSE41SUPPORT);
+                b = check_properties(1, 2, 9);
+                if (b) maska |= (1u << SSSE3SUPPORT);
+                b = check_properties(1, 2, 0);
+                if (b) maska |= (1u << SSE3SUPPORT);
+                b = check_properties(1, 3, 26);
+                if (b) maska |= (1u << SSE2SUPPORT);
+                b = check_properties(1, 3, 25);
+                if (b) maska |= (1u << SSESUPPORT);
+            }
+        }
+    }
+
+    return maska;
+}
+
+В.2 Код після рефакторингу (частина для визначення SIMD)
+#include <iostream>
+#include <intrin.h>
+using namespace std;
+
+typedef enum {
+    SSESUPPORT, SSE2SUPPORT, SSE3SUPPORT, SSSE3SUPPORT, SSE41SUPPORT,
+    SSE42SUPPORT, AVXSUPPORT, AVX2SUPPORT, AVX512SUPPORT
+} SIMDType;
+
+enum CpuidRegister { REG_EAX, REG_EBX, REG_ECX, REG_EDX };
+
+const unsigned FEATURES_LEAF = 1;
+const unsigned EXTENDED_FEATURES_LEAF = 7;
+const unsigned XSAVE_BIT = 26;
+const unsigned OSXSAVE_BIT = 27;
+
+const unsigned long long XCR0_SSE_STATE    = 0x03;
+const unsigned long long XCR0_AVX_STATE    = 0x07;
+const unsigned long long XCR0_AVX512_STATE = 0xE7;
+
+struct SimdFeature {
+    SIMDType type;
+    const char* name;
+    unsigned leaf, reg, bit;
+    unsigned long long osState;
+};
+
+const SimdFeature SIMD_FEATURES[] = {
+    { SSESUPPORT,    "SSE",     FEATURES_LEAF,          REG_EDX, 25, XCR0_SSE_STATE },
+    { SSE2SUPPORT,   "SSE2",    FEATURES_LEAF,          REG_EDX, 26, XCR0_SSE_STATE },
+    { SSE3SUPPORT,   "SSE3",    FEATURES_LEAF,          REG_ECX,  0, XCR0_SSE_STATE },
+    { SSSE3SUPPORT,  "SSSE3",   FEATURES_LEAF,          REG_ECX,  9, XCR0_SSE_STATE },
+    { SSE41SUPPORT,  "SSE4.1",  FEATURES_LEAF,          REG_ECX, 19, XCR0_SSE_STATE },
+    { SSE42SUPPORT,  "SSE4.2",  FEATURES_LEAF,          REG_ECX, 20, XCR0_SSE_STATE },
+    { AVXSUPPORT,    "AVX",     FEATURES_LEAF,          REG_ECX, 28, XCR0_AVX_STATE },
+    { AVX2SUPPORT,   "AVX2",    EXTENDED_FEATURES_LEAF, REG_EBX,  5, XCR0_AVX_STATE },
+    { AVX512SUPPORT, "AVX-512", EXTENDED_FEATURES_LEAF, REG_EBX, 16, XCR0_AVX512_STATE }
+};
+
+unsigned MaxFun(unsigned function)
+{
+    int Regs[4];
+    __cpuid(Regs, function);
+    return (unsigned)Regs[0];
+}
+
+bool check_properties(unsigned function, unsigned reg, unsigned bit)
+{
+    int Regs[4];
+    __cpuid(Regs, function);
+    return (((unsigned)Regs[reg] & (1u << bit)) != 0);
+}
+
+unsigned SIMDSupport()
+{
+    unsigned maxLeaf = MaxFun(0);
+
+    if (maxLeaf < FEATURES_LEAF)
+        return 0;
+
+    if (!check_properties(FEATURES_LEAF, REG_ECX, XSAVE_BIT) ||
+        !check_properties(FEATURES_LEAF, REG_ECX, OSXSAVE_BIT))
+        return 0;
+
+    unsigned long long xcr0 = _xgetbv(0);
+    unsigned mask = 0;
+
+    for (const SimdFeature& f : SIMD_FEATURES)
+    {
+        bool osReady = (xcr0 & f.osState) == f.osState;
+
+        if (osReady && f.leaf <= maxLeaf && check_properties(f.leaf, f.reg, f.bit))
+            mask |= 1u << f.type;
+    }
+
+    return mask;
+}
+
+int main()
+{
+    unsigned maska = SIMDSupport();
+
+    for (const SimdFeature& f : SIMD_FEATURES)
+        if (maska & (1u << f.type))
+            cout << f.name << ": SUPPORTED" << endl;
+
+    cout << "SIMD mask: " << maska << endl;
+}
